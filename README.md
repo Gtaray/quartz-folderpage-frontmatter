@@ -4,6 +4,8 @@ Quartz v5 emitter plugin that selects one representative file per folder using f
 
 This plugin does **not** create folder routes like `/folder/`. It keeps URL behavior file-only and is intended for navigation helpers that want a preferred note per folder.
 
+It also includes an Explorer link bridge (enabled by default) that makes folder entries open the selected representative file when available.
+
 ## Install
 
 ```bash
@@ -31,6 +33,7 @@ plugins:
         - weight
         - position
       outputSlug: static/folderPageMap
+      enableExplorerLinkBridge: true
 ```
 
 ## Frontmatter
@@ -48,6 +51,15 @@ order: 1
 ## Output
 
 The plugin emits JSON at `static/folderPageMap.json` by default.
+
+## Explorer behavior
+
+With `enableExplorerLinkBridge: true`:
+
+- If Explorer is in `link` mode, mapped folders have their links rewritten to the selected file slug.
+- If Explorer is in `collapse` mode, clicking a mapped folder title navigates to the selected file, while unmapped folders keep normal collapse behavior.
+
+This allows file-only navigation without relying on `/folder/` pages.
 
 Example payload:
 

@@ -17,6 +17,7 @@ const defaultOptions: FolderPageFrontmatterOptions = {
   onConflict: "warn-first",
   orderKeys: ["order", "nav_order", "sidebar_order", "weight", "position"],
   outputSlug: "static/folderPageMap",
+  enableExplorerLinkBridge: true,
 }
 
 function joinSegments(...segments: string[]): string {
@@ -46,8 +47,107 @@ function normalizeOptions(
       options?.frontmatterKeys && options.frontmatterKeys.length > 0
         ? options.frontmatterKeys
         : defaultOptions.frontmatterKeys,
-    orderKeys: options?.orderKeys && options.orderKeys.length > 0 ? options.orderKeys : defaultOptions.orderKeys,
+    orderKeys:
+      options?.orderKeys && options.orderKeys.length > 0
+        ? options.orderKeys
+        : defaultOptions.orderKeys,
   }
+}
+
+function buildExplorerBridgeScript(outputSlug: string): string {
+  const mapPath = `${outputSlug}.json`
+
+  return `
+(() => {
+  const mapPath = ${JSON.stringify(mapPath)}
+  let mapPromise = null
+
+  function joinBase(path) {
+    const base = (document.body && document.body.dataset && document.body.dataset.basepath) || "."
+    if (base === "." || base === "./") return "./" + path.replace(/^\/+/, "")
+    const normalizedBase = base.endsWith("/") ? base.slice(0, -1) : base
+    return normalizedBase + "/" + path.replace(/^\/+/, "")
+  }
+
+  function normalizeFolderKey(raw) {
+    let key = String(raw || "")
+    key = key.replace(/^\/+/, "").replace(/\/+$/, "")
+    key = key.replace(/\/index$/, "")
+    return key
+  }
+
+  async function getFolderMap() {
+    if (!mapPromise) {
+      mapPromise = fetch(joinBase(mapPath))
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null)
+    }
+    return mapPromise
+  }
+
+  function navigateTo(url, evt) {
+    if (evt && (evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.button === 1)) {
+      window.open(url, "_blank")
+      return
+    }
+    window.location.assign(url)
+  }
+
+  async function applyFolderLinks() {
+    const map = await getFolderMap()
+    const folders = map && map.folders ? map.folders : null
+    if (!folders) return
+
+    const explorers = document.querySelectorAll(".explorer")
+    for (const explorer of explorers) {
+      const folderContainers = explorer.querySelectorAll(".folder-container")
+      for (const container of folderContainers) {
+        const folderPath = container.getAttribute("data-folderpath") || ""
+        const key = normalizeFolderKey(folderPath)
+        if (!key) continue
+
+        const selected = folders[key]
+        if (!selected || !selected.slug) continue
+
+        const targetHref = joinBase(String(selected.slug))
+        const folderLink = container.querySelector("a.folder-button")
+        if (folderLink) {
+          folderLink.setAttribute("href", targetHref)
+          folderLink.setAttribute("data-folderpage-frontmatter", "true")
+          continue
+        }
+
+        const folderButton = container.querySelector("button.folder-button")
+        if (folderButton && !folderButton.dataset.folderPageFrontmatterBound) {
+          folderButton.dataset.folderPageFrontmatterBound = "true"
+          folderButton.addEventListener(
+            "click",
+            (evt) => {
+              evt.preventDefault()
+              evt.stopPropagation()
+              if (typeof evt.stopImmediatePropagation === "function") {
+                evt.stopImmediatePropagation()
+              }
+              navigateTo(targetHref, evt)
+            },
+            { capture: true },
+          )
+        }
+      }
+    }
+  }
+
+  function scheduleApply() {
+    setTimeout(() => {
+      applyFolderLinks().catch(() => {})
+    }, 0)
+  }
+
+  document.addEventListener("render", scheduleApply)
+  document.addEventListener("nav", scheduleApply)
+  scheduleApply()
+})()
+`
 }
 
 export const FolderPageFrontmatter: QuartzEmitterPlugin<Partial<FolderPageFrontmatterOptions>> = (
@@ -83,5 +183,20 @@ export const FolderPageFrontmatter: QuartzEmitterPlugin<Partial<FolderPageFrontm
     name: "FolderPageFrontmatter",
     emit: (ctx, content) => emitAll(ctx, content),
     partialEmit: (ctx, content) => emitAll(ctx, content),
+    externalResources() {
+      if (!options.enableExplorerLinkBridge) {
+        return undefined
+      }
+
+      return {
+        js: [
+          {
+            loadTime: "afterDOMReady",
+            contentType: "inline",
+            script: buildExplorerBridgeScript(options.outputSlug),
+          },
+        ],
+      }
+    },
   }
 }

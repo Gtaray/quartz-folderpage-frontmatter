@@ -8,10 +8,20 @@ export interface BuildCtx {
   argv: { output: string }
 }
 
+export interface StaticResourcesLike {
+  js?: Array<{
+    loadTime: "beforeDOMReady" | "afterDOMReady"
+    contentType: "inline" | "external"
+    script?: string
+    src?: string
+  }>
+}
+
 export type QuartzEmitterPlugin<TOptions> = (opts?: TOptions) => {
   name: string
   emit: (ctx: BuildCtx, content: ProcessedContent) => Promise<FilePath[]>
   partialEmit: (ctx: BuildCtx, content: ProcessedContent) => Promise<FilePath[]>
+  externalResources?: (ctx: BuildCtx) => StaticResourcesLike | undefined
 }
 
 export interface FolderCandidate {
@@ -42,4 +52,5 @@ export interface FolderPageFrontmatterOptions {
   onConflict: "warn-first" | "warn-last" | "error"
   orderKeys: string[]
   outputSlug: string
+  enableExplorerLinkBridge: boolean
 }

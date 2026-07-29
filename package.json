@@ -67,7 +67,8 @@
         "weight",
         "position"
       ],
-      "outputSlug": "static/folderPageMap"
+      "outputSlug": "static/folderPageMap",
+      "enableExplorerLinkBridge": true
     },
     "optionSchema": {
       "frontmatterKeys": {
@@ -84,6 +85,9 @@
       },
       "outputSlug": {
         "type": "string"
+      },
+      "enableExplorerLinkBridge": {
+        "type": "boolean"
       }
     }
   },
