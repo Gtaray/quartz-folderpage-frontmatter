@@ -1,0 +1,94 @@
+{
+  "name": "quartz-folderpage-frontmatter",
+  "version": "0.1.0",
+  "description": "Quartz v5 emitter plugin that selects one representative file per folder via frontmatter.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Gtaray",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Gtaray/quartz-folderpage-frontmatter"
+  },
+  "homepage": "https://github.com/Gtaray/quartz-folderpage-frontmatter",
+  "keywords": [
+    "quartz",
+    "quartz-plugin",
+    "frontmatter",
+    "folder",
+    "navigation"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  },
+  "quartz": {
+    "name": "folder-page-frontmatter",
+    "displayName": "Folder Page Frontmatter",
+    "category": "emitter",
+    "version": "0.1.0",
+    "quartzVersion": ">=5.0.0",
+    "dependencies": [],
+    "defaultOrder": 55,
+    "defaultEnabled": false,
+    "defaultOptions": {
+      "frontmatterKeys": [
+        "folderPage"
+      ],
+      "includeUnlisted": false,
+      "onConflict": "warn-first",
+      "orderKeys": [
+        "order",
+        "nav_order",
+        "sidebar_order",
+        "weight",
+        "position"
+      ],
+      "outputSlug": "static/folderPageMap"
+    },
+    "optionSchema": {
+      "frontmatterKeys": {
+        "type": "array"
+      },
+      "includeUnlisted": {
+        "type": "boolean"
+      },
+      "onConflict": {
+        "type": "string"
+      },
+      "orderKeys": {
+        "type": "array"
+      },
+      "outputSlug": {
+        "type": "string"
+      }
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "npm": ">=10"
+  }
+}
