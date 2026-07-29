@@ -26,4 +26,13 @@ describe("FolderPageFrontmatter emitter", () => {
     expect(json.folders["mesa/cities"].slug).toBe("mesa/cities/drift")
     expect(json.folders["mesa/cities"].title).toBe("Drift")
   })
+
+  it("generates syntactically valid explorer bridge script", () => {
+    const plugin = FolderPageFrontmatter({ enableExplorerLinkBridge: true })
+    const resources = plugin.externalResources?.({ argv: { output: "/tmp" } })
+    const script = resources?.js?.[0]?.script
+
+    expect(typeof script).toBe("string")
+    expect(() => new Function(script as string)).not.toThrow()
+  })
 })

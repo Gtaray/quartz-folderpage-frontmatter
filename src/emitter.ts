@@ -62,17 +62,30 @@ function buildExplorerBridgeScript(outputSlug: string): string {
   const mapPath = ${JSON.stringify(mapPath)}
   let mapPromise = null
 
+  function trimLeadingSlashes(value) {
+    let v = String(value || "")
+    while (v.startsWith("/")) v = v.slice(1)
+    return v
+  }
+
+  function trimTrailingSlashes(value) {
+    let v = String(value || "")
+    while (v.endsWith("/")) v = v.slice(0, -1)
+    return v
+  }
+
   function joinBase(path) {
     const base = (document.body && document.body.dataset && document.body.dataset.basepath) || "."
-    if (base === "." || base === "./") return "./" + path.replace(/^\/+/, "")
+    if (base === "." || base === "./") return "./" + trimLeadingSlashes(path)
     const normalizedBase = base.endsWith("/") ? base.slice(0, -1) : base
-    return normalizedBase + "/" + path.replace(/^\/+/, "")
+    return normalizedBase + "/" + trimLeadingSlashes(path)
   }
 
   function normalizeFolderKey(raw) {
-    let key = String(raw || "")
-    key = key.replace(/^\/+/, "").replace(/\/+$/, "")
-    key = key.replace(/\/index$/, "")
+    let key = trimTrailingSlashes(trimLeadingSlashes(raw))
+    if (key.endsWith("/index")) {
+      key = key.slice(0, -"/index".length)
+    }
     return key
   }
 
