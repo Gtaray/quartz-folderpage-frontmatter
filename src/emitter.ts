@@ -74,10 +74,48 @@ function buildExplorerBridgeScript(outputSlug: string): string {
     return v
   }
 
+  function normalizeSlugLike(value) {
+    let v = trimTrailingSlashes(trimLeadingSlashes(String(value || "")))
+    if (v.endsWith(".html")) {
+      v = v.slice(0, -".html".length)
+    }
+    return v
+  }
+
+  function pathnameFromHref(href) {
+    try {
+      const url = new URL(String(href || ""), window.location.href)
+      return normalizeSlugLike(url.pathname)
+    } catch {
+      return ""
+    }
+  }
+
+  function inferBasePrefix() {
+    const bodySlug = normalizeSlugLike(
+      (document.body && document.body.dataset && document.body.dataset.slug) || "",
+    )
+    const pathname = normalizeSlugLike(window.location.pathname)
+
+    if (!bodySlug) return ""
+    if (pathname === bodySlug) return ""
+    if (!pathname.endsWith("/" + bodySlug)) return ""
+
+    const prefix = pathname.slice(0, pathname.length - bodySlug.length)
+    return trimTrailingSlashes("/" + trimLeadingSlashes(prefix))
+  }
+
   function joinBase(path) {
-    const base = (document.body && document.body.dataset && document.body.dataset.basepath) || "."
-    if (base === "." || base === "./") return "./" + trimLeadingSlashes(path)
-    const normalizedBase = base.endsWith("/") ? base.slice(0, -1) : base
+    const baseAttr = (document.body && document.body.dataset && document.body.dataset.basepath) || "."
+    if (baseAttr === "." || baseAttr === "./" || baseAttr === "") {
+      const inferred = inferBasePrefix()
+      if (inferred) {
+        return inferred + "/" + trimLeadingSlashes(path)
+      }
+      return "./" + trimLeadingSlashes(path)
+    }
+
+    const normalizedBase = (baseAttr.startsWith("/") ? baseAttr : "/" + baseAttr).replace(/\/+$/g, "")
     return normalizedBase + "/" + trimLeadingSlashes(path)
   }
 
@@ -98,12 +136,58 @@ function buildExplorerBridgeScript(outputSlug: string): string {
     return mapPromise
   }
 
+  function pathMatchesSlug(pathname, slug) {
+    const target = normalizeSlugLike(slug)
+    const actual = normalizeSlugLike(pathname)
+    return actual === target || actual.endsWith("/" + target)
+  }
+
+  function findExplorerFileLinkBySlug(explorer, slug) {
+    const links = explorer.querySelectorAll("a.nav-file-title[href]")
+    for (const link of links) {
+      const href = link.getAttribute("href") || link.href
+      if (pathMatchesSlug(pathnameFromHref(href), slug)) {
+        return link
+      }
+    }
+    return null
+  }
+
+  function getTargetHref(explorer, slug) {
+    const link = findExplorerFileLinkBySlug(explorer, slug)
+    if (link) {
+      return link.getAttribute("href") || link.href
+    }
+    return joinBase(String(slug || ""))
+  }
+
   function navigateTo(url, evt) {
     if (evt && (evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.button === 1)) {
       window.open(url, "_blank")
       return
     }
+
+    if (typeof window.spaNavigate === "function") {
+      try {
+        window.spaNavigate(new URL(url, window.location.href))
+        return
+      } catch {
+        // Fall back to hard navigation when URL construction fails.
+      }
+    }
+
     window.location.assign(url)
+  }
+
+  function hideRepresentativeFileEntry(explorer, slug) {
+    const fileLink = findExplorerFileLinkBySlug(explorer, slug)
+    if (!fileLink) return
+
+    const li = fileLink.closest("li")
+    if (!li || li.dataset.folderPageFrontmatterHidden === "true") return
+
+    li.dataset.folderPageFrontmatterHidden = "true"
+    li.style.display = "none"
   }
 
   async function applyFolderLinks() {
@@ -122,7 +206,9 @@ function buildExplorerBridgeScript(outputSlug: string): string {
         const selected = folders[key]
         if (!selected || !selected.slug) continue
 
-        const targetHref = joinBase(String(selected.slug))
+        hideRepresentativeFileEntry(explorer, String(selected.slug))
+
+        const targetHref = getTargetHref(explorer, String(selected.slug))
         const folderLink = container.querySelector("a.folder-button")
         if (folderLink) {
           folderLink.setAttribute("href", targetHref)
