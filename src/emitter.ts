@@ -115,7 +115,7 @@ function buildExplorerBridgeScript(outputSlug: string): string {
       return "./" + trimLeadingSlashes(path)
     }
 
-    const normalizedBase = (baseAttr.startsWith("/") ? baseAttr : "/" + baseAttr).replace(/\/+$/g, "")
+    const normalizedBase = (baseAttr.startsWith("/") ? baseAttr : "/" + baseAttr).replace(/\\/+$/g, "")
     return normalizedBase + "/" + trimLeadingSlashes(path)
   }
 
